@@ -1,0 +1,222 @@
+{
+  "source": "ИИ-симуляция; реальных респондентов не было",
+  "time_model": "5 секунд × действия + 30 секунд × ошибки; это условная оценка, не секундомер",
+  "cases": [
+    {
+      "respondent": "P01",
+      "scenario": "S1",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": false,
+        "actions": 12,
+        "errors": 3,
+        "model_seconds": 150,
+        "comment": "Ввёл ID из placeholder; после ошибки не нашёл подходящий товар."
+      },
+      "after": {
+        "success": true,
+        "actions": 5,
+        "errors": 0,
+        "model_seconds": 25
+      }
+    },
+    {
+      "respondent": "P02",
+      "scenario": "S1",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": true,
+        "actions": 8,
+        "errors": 1,
+        "model_seconds": 70,
+        "comment": "Сначала попробовал пример 123456789, затем выбрал монитор в каталоге."
+      },
+      "after": {
+        "success": true,
+        "actions": 4,
+        "errors": 0,
+        "model_seconds": 20
+      }
+    },
+    {
+      "respondent": "P03",
+      "scenario": "S1",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": true,
+        "actions": 6,
+        "errors": 1,
+        "model_seconds": 60,
+        "comment": "Ожидал действительный пример ID, вернулся к списку каталога."
+      },
+      "after": {
+        "success": true,
+        "actions": 4,
+        "errors": 0,
+        "model_seconds": 20
+      }
+    },
+    {
+      "respondent": "P04",
+      "scenario": "S1",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": true,
+        "actions": 5,
+        "errors": 0,
+        "model_seconds": 25,
+        "comment": "Проверил диапазон ID и использовал демокаталог."
+      },
+      "after": {
+        "success": true,
+        "actions": 3,
+        "errors": 0,
+        "model_seconds": 15
+      }
+    },
+    {
+      "respondent": "P01",
+      "scenario": "S2",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": false,
+        "actions": 10,
+        "errors": 2,
+        "model_seconds": 110,
+        "comment": "Открыл сравнение без выбранных товаров; не понял минимум."
+      },
+      "after": {
+        "success": true,
+        "actions": 5,
+        "errors": 0,
+        "model_seconds": 25
+      }
+    },
+    {
+      "respondent": "P02",
+      "scenario": "S2",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": true,
+        "actions": 9,
+        "errors": 1,
+        "model_seconds": 75,
+        "comment": "Искал, обязательно ли выбрать три позиции из-за подписи 0/3."
+      },
+      "after": {
+        "success": true,
+        "actions": 5,
+        "errors": 0,
+        "model_seconds": 25
+      }
+    },
+    {
+      "respondent": "P03",
+      "scenario": "S2",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": false,
+        "actions": 12,
+        "errors": 3,
+        "model_seconds": 150,
+        "comment": "Повторял переход в пустое сравнение; остановил попытку."
+      },
+      "after": {
+        "success": true,
+        "actions": 6,
+        "errors": 1,
+        "model_seconds": 60
+      }
+    },
+    {
+      "respondent": "P04",
+      "scenario": "S2",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": true,
+        "actions": 6,
+        "errors": 0,
+        "model_seconds": 30,
+        "comment": "Выбрал две позиции и открыл сравнение."
+      },
+      "after": {
+        "success": true,
+        "actions": 4,
+        "errors": 0,
+        "model_seconds": 20
+      }
+    },
+    {
+      "respondent": "P01",
+      "scenario": "S3",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": true,
+        "actions": 7,
+        "errors": 1,
+        "model_seconds": 65,
+        "comment": "Испугался слова «Удалить», прочёл пояснение об истории."
+      },
+      "after": {
+        "success": true,
+        "actions": 4,
+        "errors": 0,
+        "model_seconds": 20
+      }
+    },
+    {
+      "respondent": "P02",
+      "scenario": "S3",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": false,
+        "actions": 9,
+        "errors": 2,
+        "model_seconds": 105,
+        "comment": "Отменил действие, опасаясь потерять историю наблюдений."
+      },
+      "after": {
+        "success": true,
+        "actions": 4,
+        "errors": 0,
+        "model_seconds": 20
+      }
+    },
+    {
+      "respondent": "P03",
+      "scenario": "S3",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": true,
+        "actions": 5,
+        "errors": 0,
+        "model_seconds": 25,
+        "comment": "Подтвердил прекращение после чтения пояснения."
+      },
+      "after": {
+        "success": true,
+        "actions": 3,
+        "errors": 0,
+        "model_seconds": 15
+      }
+    },
+    {
+      "respondent": "P04",
+      "scenario": "S3",
+      "source": "ИИ-симуляция",
+      "before": {
+        "success": true,
+        "actions": 4,
+        "errors": 0,
+        "model_seconds": 20,
+        "comment": "Понял различие списка и истории, завершил задачу."
+      },
+      "after": {
+        "success": true,
+        "actions": 3,
+        "errors": 0,
+        "model_seconds": 15
+      }
+    }
+  ]
+}
