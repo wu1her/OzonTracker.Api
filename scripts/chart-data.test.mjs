@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {periodBuckets,metricValue,precedingPeriod,valueSummary,addDays} from '../ClientApp/src/chartData.ts';
+import {latestChartDay,periodBuckets,metricValue,precedingPeriod,valueSummary,addDays} from '../ClientApp/src/chartData.ts';
 const point=(id,day,price=100,soldUnits=10,stocks=5)=>({id,capturedAt:`${day}T12:00:00Z`,price,ozonCardPrice:price*.94,stocks,soldUnits,rating:4.5,reviewCount:20});
 test('daily grouping uses the last observed snapshot and leaves missing days null',()=>{
  const rows=periodBuckets([point(1,'2026-10-20',100),point(3,'2026-10-20',80),point(2,'2026-10-20',90),point(4,'2026-10-22',70)],'2026-10-20','2026-10-22',false);
@@ -56,4 +56,23 @@ test('capture time takes priority over snapshot ID within a day', () => {
   const late = { ...point(1, '2026-10-01'), capturedAt: '2026-10-01T18:00:00' };
   const [row] = periodBuckets([late, early], '2026-10-01', '2026-10-01', false);
   assert.equal(row.snapshot, late);
+});
+
+test('старые срезы остаются видны через месяц после установки', () => {
+  const history = [point(2, '2026-10-10'), point(1, '2026-10-09')];
+  const end = latestChartDay([{ history }], '2026-12-24');
+  assert.equal(end, '2026-10-10');
+  const rows = periodBuckets(history, addDays(end, -6), end, false);
+  assert.deepEqual(rows.slice(-2).map(row => row.snapshot.id), [1, 2]);
+  assert.ok(periodBuckets(history, '2026-12-01', '2026-12-07', false)
+    .every(row => row.snapshot === null));
+});
+
+test('сравнение использует общую дату и игнорирует некорректные и будущие срезы', () => {
+  const today = '2026-12-24';
+  assert.equal(latestChartDay([], today), today);
+  assert.equal(latestChartDay([
+    { history: [point(1, '2026-12-01'), point(2, '2027-01-01')] },
+    { history: [point(3, '2026-12-02'), point(4, 'invalid')] },
+  ], today), '2026-12-02');
 });

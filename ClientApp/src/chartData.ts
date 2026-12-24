@@ -20,6 +20,24 @@ export const dayNumber = (day: string) =>
   Date.parse(`${day}T00:00:00Z`) / 86400000;
 export const addDays = (day: string, count: number) =>
   new Date((dayNumber(day) + count) * 86400000).toISOString().slice(0, 10);
+// End presets at the last observation, even if the demo was installed months ago.
+export function latestChartDay(
+  sources: { history: ProductSnapshot[] }[],
+  today: string,
+): string {
+  let latest = -Infinity;
+  const tomorrow = new Date(today + "T00:00:00");
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const limit = tomorrow.getTime();
+  for (const { history } of sources) {
+    for (const point of history) {
+      const time = Date.parse(point.capturedAt);
+      if (time > latest && time < limit) latest = time;
+    }
+  }
+  return Number.isFinite(latest) ? isoDay(new Date(latest)) : today;
+}
+
 export interface Bucket {
   from: string;
   to: string;

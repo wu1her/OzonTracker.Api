@@ -5,6 +5,7 @@ import {
   addDays,
   dayNumber,
   isoDay,
+  latestChartDay,
   metrics,
   metricValue,
   periodBuckets,
@@ -52,8 +53,11 @@ export function AnalyticsChart({
   const today = isoDay(new Date());
   const [metric, setMetric] = useState<Metric>(initialMetric);
   const [range, setRange] = useState("7");
-  const [from, setFrom] = useState(addDays(today, -6));
-  const [to, setTo] = useState(today);
+  const latest = useMemo(() => latestChartDay(sources, today), [sources, today]);
+  const [customFrom, setFrom] = useState("");
+  const [customTo, setTo] = useState("");
+  const to = range === "custom" ? customTo : latest;
+  const from = range === "custom" ? customFrom : addDays(to, 1 - Number(range));
   const [weekly, setWeekly] = useState(false);
   const [compare, setCompare] = useState(sources.length === 1);
   const [card, setCard] = useState(false);
@@ -213,9 +217,9 @@ export function AnalyticsChart({
     sources.length === 1 ? valueSummary(lines[0]?.values ?? []).change : null;
   function preset(value: string) {
     setRange(value);
-    if (value !== "custom") {
-      setFrom(addDays(today, -Number(value) + 1));
-      setTo(today);
+    if (value === "custom") {
+      setFrom(from);
+      setTo(to);
     }
   }
 
@@ -255,6 +259,9 @@ export function AnalyticsChart({
           </button>
         </div>
       </div>
+      {range !== "custom" && latest !== today && (
+        <small>Показана история по {latest}. Более свежих срезов нет.</small>
+      )}
       {range === "custom" && (
         <div className="chart-date-range">
           <label>
