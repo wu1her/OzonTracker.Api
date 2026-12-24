@@ -25,13 +25,7 @@ services:
       TRACKER_PASSWORD: "${TRACKER_PASSWORD:?Start with Start.cmd}"
     volumes:
       - ./Database:/seed:ro
-    entrypoint: ["/bin/bash", "-ec"]
-    command:
-      - |
-        sql=/opt/mssql-tools18/bin/sqlcmd
-        "$$sql" -S db -U sa -C -b -x -i /seed/setup.sql
-        "$sql" -S db -U sa -C -b -i /seed/docker-user.sql
-        SQLCMDPASSWORD="$TRACKER_PASSWORD" "$sql" -S db -U tracker_app -d OzonTrackerDemo -C -b -Q "SELECT COUNT(*) FROM dbo.Products"
+    entrypoint: ["/bin/bash", "/seed/docker-init.sh"]
 
   app:
     build: .
