@@ -1,5 +1,5 @@
 ﻿/* Run the entire file in SSMS (F5). SQL Server 2019+.
-   All products, prices, ratings and sales are fictional demo data.
+   Six models use Ozon product IDs. All market data is simulated.
    Re-running is safe: existing products and their history are preserved. */
 USE [master];
 GO
@@ -98,8 +98,6 @@ CROSS APPLY (SELECT CAST(ROUND(c.BasePrice *
 
 COMMIT;
 
-SELECT COUNT(*) AS CatalogProducts, SUM(CONVERT(int, IsTracked)) AS TrackedProducts FROM dbo.Products;
-SELECT COUNT(*) AS HistorySnapshots FROM dbo.ProductSnapshots;
 GO
 
 -- Profile, demo subscriptions and chat (also available separately in profile.sql).
@@ -233,4 +231,68 @@ IF COL_LENGTH(N'dbo.AccountProfiles', N'NotificationsEnabled') IS NULL
 IF COL_LENGTH(N'dbo.AccountProfiles', N'CompactTable') IS NULL
     ALTER TABLE dbo.AccountProfiles ADD CompactTable bit NOT NULL DEFAULT 0;
 COMMIT;
+GO
+
+-- Модели и артикулы взяты из карточек Ozon. Все числовые показатели смоделированы.
+USE [OzonTrackerDemo];
+GO
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @Now datetimeoffset(7) = SYSDATETIMEOFFSET();
+DECLARE @Items TABLE (Sku bigint PRIMARY KEY, Title nvarchar(200), BasePrice int, N int);
+INSERT @Items VALUES
+(195665051, N'Игровая мышь Logitech G102 LIGHTSYNC', 2190, 1),
+(20063208, N'Клавиатура Logitech K120', 1490, 2),
+(1835265253, N'SSD Kingston NV3 1 ТБ', 6790, 3),
+(895366703, N'Наушники Sony WH-CH520', 4990, 4),
+(1587196706, N'USB-микрофон FIFINE K669B', 3190, 5),
+(3136910020, N'Веб-камера Logitech C270 HD', 2490, 6);
+
+-- Работаем только с новыми записями. Уже добавленные товары и личные настройки сохраняются.
+DECLARE @New TABLE (ProductId uniqueidentifier PRIMARY KEY, Sku bigint);
+INSERT dbo.Products(OzonProductId,Name,Description,IsTracked,AddedAt)
+OUTPUT inserted.Id,inserted.OzonProductId INTO @New
+SELECT i.Sku,i.Title,CONCAT(N'Демо · Цены, продажи, остатки и отзывы смоделированы. https://www.ozon.ru/product/',i.Sku,N'/'),
+       1,DATEADD(day,-60,@Now)
+FROM @Items i
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Products WITH (UPDLOCK,HOLDLOCK) WHERE OzonProductId=i.Sku);
+
+-- 30 дней + предыдущие 30 дней + точка отсчёта для продаж.
+;WITH Days AS (
+    SELECT 0 AS D
+    UNION ALL SELECT D+1 FROM Days WHERE D<60
+)
+INSERT dbo.ProductSnapshots(ProductId,CapturedAt,Price,OzonCardPrice,Stocks,SoldUnits,Rating,ReviewCount)
+SELECT p.ProductId,DATEADD(day,d.D-60,@Now),v.Price,ROUND(v.Price*0.94,2),
+       120 + 5*i.N - (v.Sold % 100),v.Sold,
+       4.50 + 0.05*((d.D/3+i.N)%8), 75*i.N + v.Sold/6
+FROM @New p
+JOIN @Items i ON i.Sku=p.Sku
+CROSS JOIN Days d
+CROSS APPLY (SELECT
+    ROUND(i.BasePrice * (1.0 + ((d.D*3+i.N)%11-5)*0.009
+        - CASE WHEN (d.D+i.N*2)%17 BETWEEN 0 AND 3 THEN 0.14 ELSE 0 END),0) AS Price,
+    150*i.N + d.D*(3+i.N) + ((d.D+i.N)/4)*5 + ((d.D+2*i.N)/7)*9 AS Sold
+) v;
+
+INSERT dbo.AccountProducts(AccountId,ProductId,AddedAt)
+SELECT a.Id,p.ProductId,@Now FROM dbo.Accounts a CROSS JOIN @New p;
+
+INSERT dbo.AccountSnapshots(AccountId,ProductId,CapturedAt,Price,OzonCardPrice,Stocks,SoldUnits,Rating,ReviewCount)
+SELECT a.AccountId,s.ProductId,s.CapturedAt,s.Price,s.OzonCardPrice,s.Stocks,s.SoldUnits,s.Rating,s.ReviewCount
+FROM @New p
+JOIN dbo.AccountProducts a ON a.ProductId=p.ProductId
+JOIN dbo.ProductSnapshots s ON s.ProductId=p.ProductId;
+
+IF (SELECT COUNT(*) FROM dbo.ProductSnapshots s JOIN @New p ON p.ProductId=s.ProductId)
+   <> 61*(SELECT COUNT(*) FROM @New)
+    THROW 51001, N'Не удалось создать историю товаров.', 1;
+COMMIT;
+
+SELECT p.Name, COUNT(s.Id) AS Snapshots, MIN(s.CapturedAt) AS FirstPoint, MAX(s.CapturedAt) AS LastPoint
+FROM dbo.Products p JOIN @Items i ON i.Sku=p.OzonProductId
+LEFT JOIN dbo.ProductSnapshots s ON s.ProductId=p.Id
+GROUP BY p.Id,p.Name;
 GO
