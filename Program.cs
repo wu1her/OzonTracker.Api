@@ -20,7 +20,7 @@ builder.Services.AddDataProtection().SetApplicationName("OzonTracker.Api")
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, ".local", "keys")));
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
-    options.Cookie.Name = "OzonTracker.Session";
+    options.Cookie.Name = builder.Configuration["SessionCookieName"] ?? "OzonTracker.Session";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
@@ -78,6 +78,13 @@ app.UseExceptionHandler(handler => handler.Run(async context =>
             : "Не удалось выполнить операцию. Подробности в журнале сервера."
     });
 }));
+
+// В Docker интерфейс собирается в wwwroot. При локальной разработке его отдаёт Vite.
+if (Directory.Exists(app.Environment.WebRootPath))
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
 
 app.UseCors("Frontend");
 app.UseAuthentication();
