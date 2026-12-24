@@ -87,14 +87,11 @@ export function AnalyticsChart({
     return sources.map((source) => ({
       ...source,
       buckets: periodBuckets(source.history, from, to, weekly),
-      previous: periodBuckets(
-        source.history,
-        previous.from,
-        previous.to,
-        weekly,
-      ),
+      previous: compare
+        ? periodBuckets(source.history, previous.from, previous.to, weekly)
+        : [],
     }));
-  }, [sources, from, to, weekly]);
+  }, [sources, from, to, weekly, compare]);
   const buckets = data[0]?.buckets ?? [];
   const lines = data.flatMap((source, index) => {
     const color = palette[index % palette.length];

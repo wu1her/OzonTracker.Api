@@ -37,3 +37,23 @@ test('summary excludes gaps and does not invent a percentage from zero or one sa
  assert.deepEqual(valueSummary([100,null,80]),{min:80,max:100,change:-20});
  assert.equal(valueSummary([0,30]).change,null);assert.equal(valueSummary([50]).change,null);
 });
+
+test('partial weeks retain the baseline across gaps and exclude later observations', () => {
+  const history = [
+    point(5, '2026-10-17', 100, 99),
+    point(4, '2026-10-16', 100, 18),
+    point(3, '2026-10-01', 100, 13),
+    point(2, '2026-09-30', 100, 10),
+    point(1, '2026-09-29', 100, 5),
+  ];
+  const rows = periodBuckets(history, '2026-10-01', '2026-10-16', true);
+  assert.deepEqual(rows.map(b => metricValue(b, 'sales')), [3, null, 5]);
+  assert.equal(rows[2].to, '2026-10-16');
+});
+
+test('capture time takes priority over snapshot ID within a day', () => {
+  const early = { ...point(9, '2026-10-01'), capturedAt: '2026-10-01T08:00:00' };
+  const late = { ...point(1, '2026-10-01'), capturedAt: '2026-10-01T18:00:00' };
+  const [row] = periodBuckets([late, early], '2026-10-01', '2026-10-01', false);
+  assert.equal(row.snapshot, late);
+});

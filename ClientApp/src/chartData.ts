@@ -41,25 +41,36 @@ export function periodBuckets(
     end - start > 365
   )
     return [];
-  const sorted = [...history].sort(
-    (a, b) =>
-      new Date(a.capturedAt).getTime() - new Date(b.capturedAt).getTime() ||
-      a.id - b.id,
-  );
-  const dated = sorted.map((snapshot) => ({
-    snapshot,
-    day: dayNumber(isoDay(new Date(snapshot.capturedAt))),
-  }));
+  const step = weekly ? 7 : 1;
+  // Slot 0 holds the last observation before the selected range.
+  const count = Math.floor((end - start) / step) + 1;
+  const closing: (ProductSnapshot | null)[] = Array(count + 1).fill(null);
+  const times = new Float64Array(count + 1).fill(-Infinity);
+  for (const snapshot of history) {
+    const date = new Date(snapshot.capturedAt);
+    const time = date.getTime();
+    if (!Number.isFinite(time)) continue;
+    const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+    if (day > end) continue;
+    const slot = day < start ? 0 : 1 + Math.floor((day - start) / step);
+    if (time > times[slot] ||
+        (time === times[slot] && snapshot.id >= (closing[slot]?.id ?? -Infinity))) {
+      closing[slot] = snapshot;
+      times[slot] = time;
+    }
+  }
+
   const result: Bucket[] = [];
-  for (let day = start; day <= end; day += weekly ? 7 : 1) {
-    const last = Math.min(end, day + (weekly ? 6 : 0));
-    const inBucket = dated.filter((p) => p.day >= day && p.day <= last);
+  let previous = closing[0];
+  for (let i = 0; i < count; i++) {
+    const snapshot = closing[i + 1];
     result.push({
-      from: addDays(from, day - start),
-      to: addDays(from, last - start),
-      snapshot: inBucket.at(-1)?.snapshot ?? null,
-      previous: dated.filter((p) => p.day < day).at(-1)?.snapshot ?? null,
+      from: addDays(from, i * step),
+      to: addDays(from, Math.min(end - start, (i + 1) * step - 1)),
+      snapshot,
+      previous,
     });
+    previous = snapshot ?? previous;
   }
   return result;
 }
